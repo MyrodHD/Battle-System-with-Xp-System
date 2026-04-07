@@ -11,7 +11,6 @@ namespace Battle_System_with_Xp_System
 
         BattleSystem _battleSystem;
         Player _player;
-        Enemy _enemy;
         SpriteFont _font;
 
         Screen screen;
@@ -30,6 +29,7 @@ namespace Battle_System_with_Xp_System
             IsMouseVisible = true;
         }
 
+        private KeyboardState previousState;
         protected override void Initialize()
         {
             // TODO: Add your initialization logic here
@@ -51,20 +51,21 @@ namespace Battle_System_with_Xp_System
 
             _font = Content.Load<SpriteFont>("File");
 
-            _player = new Player("Hero", 100, 15);
-            _enemy = new Enemy("Slime", 40, 5, 50);
+            _player = new Player("Hero", 100, 10);
 
-            _battleSystem.StartBattle(_player, _enemy);
+            _battleSystem.StartBattle(_player);
 
         }
 
         protected override void Update(GameTime gameTime)
         {
+
             if (GamePad.GetState(PlayerIndex.One).Buttons.Back == ButtonState.Pressed || Keyboard.GetState().IsKeyDown(Keys.Escape))
                 Exit();
 
             // TODO: Add your update logic here
 
+            _battleSystem.Update(gameTime);
 
             var kstate = Keyboard.GetState();
 
@@ -78,11 +79,24 @@ namespace Battle_System_with_Xp_System
             {
                 if (_battleSystem.State == BattleState.PlayerTurn)
                 {
-                    if (kstate.IsKeyDown(Keys.Z)) _battleSystem.OnAttack();
-                    if (kstate.IsKeyDown(Keys.X)) _battleSystem.OnHeal();
+                    if (kstate.IsKeyDown(Keys.Z) && previousState.IsKeyUp(Keys.Z)) 
+                        _battleSystem.OnAttack();
+
+                    if (kstate.IsKeyDown(Keys.X) && previousState.IsKeyUp(Keys.X)) 
+                        _battleSystem.OnHeal();
                 }
 
+                else if (_battleSystem.State == BattleState.Won || _battleSystem.State == BattleState.Lost)
+                {
+                    if (kstate.IsKeyDown(Keys.Space))
+                    {
+                        _battleSystem.StartNextBattle();
+                    }
+
+                }
             }
+
+            previousState = kstate;
 
             base.Update(gameTime);
         }
@@ -92,6 +106,8 @@ namespace Battle_System_with_Xp_System
             GraphicsDevice.Clear(Color.CornflowerBlue);
 
             // TODO: Add your drawing code here
+
+            Enemy enemy = _battleSystem._enemy;
 
             _spriteBatch.Begin();
             
@@ -106,9 +122,12 @@ namespace Battle_System_with_Xp_System
                 _spriteBatch.DrawString(_font, $"LVL:  {_player.Level} (XP: {_player.CurrentXP}/{_player.XPToNextLevel})", new Vector2(50, 260), Color.White);
 
                 _spriteBatch.DrawString(_font, "--- ENEMY ---", new Vector2(400, 200), Color.Red);
-                _spriteBatch.DrawString(_font, $"Name: {_enemy.Name}", new Vector2(400, 220), Color.White);
-                _spriteBatch.DrawString(_font, $"HP:   {_enemy.CurrentHP} / {_enemy.MaxHP}", new Vector2(400, 240), Color.White);
+                _spriteBatch.DrawString(_font, $"Name: {enemy.Name}", new Vector2(400, 220), Color.White);
+                _spriteBatch.DrawString(_font, $"HP:   {enemy.CurrentHP} / {enemy.MaxHP}", new Vector2(400, 240), Color.White);
                 _spriteBatch.DrawString(_font, "CONTROLS: [Z] Attack   [X] Heal", new Vector2(50, 400), Color.Gray);
+
+                _spriteBatch.DrawString(_font, $"DEBUG STATE: {_battleSystem.State}", new Vector2(400, 50), Color.Red);
+                _spriteBatch.DrawString(_font, $"TIMER: {_battleSystem._waitTimer}", new Vector2(400, 70), Color.Red);
             }
 
             _spriteBatch.End();
